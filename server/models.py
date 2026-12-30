@@ -406,13 +406,13 @@ class AdminActionLog(db.Model):
 
 
 class Report(db.Model):
-    """A user-submitted report flagging a post, comment, or user for review."""
+    """A user-submitted report flagging a post, comment, user, or listing for review."""
 
     __tablename__ = "reports"
 
     id = db.Column(db.Integer, primary_key=True)
     reporter_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
-    target_type = db.Column(db.String(20), nullable=False)  # post | comment | user
+    target_type = db.Column(db.String(20), nullable=False)  # post | comment | user | listing
     target_id = db.Column(db.Integer, nullable=False)
     reason = db.Column(db.String(30), nullable=False)
     details = db.Column(db.Text, nullable=True)
@@ -473,4 +473,51 @@ class MarketPrice(db.Model):
             "posted_by": self.posted_by,
             "poster_username": self.poster.username if self.poster else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
+
+class Listing(db.Model):
+    """Produce for sale, or a buyer looking for some. Deals are struck in chat."""
+
+    __tablename__ = "listings"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    kind = db.Column(db.String(10), nullable=False)  # sell | buy
+    crop = db.Column(db.String(60), nullable=False)
+    quantity = db.Column(db.Float, nullable=False)
+    unit = db.Column(db.String(40), nullable=False)
+    # For one unit. Empty means the price is up for discussion.
+    price = db.Column(db.Float, nullable=True)
+    location = db.Column(db.String(100), nullable=False)
+    notes = db.Column(db.Text, nullable=True)
+    image_url = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False, index=True)
+    closed_at = db.Column(db.DateTime, nullable=True)
+
+    owner = db.relationship("User", foreign_keys=[user_id])
+
+    @property
+    def status(self):
+        if self.closed_at:
+            return "closed"
+        return "open" if self.expires_at > utcnow() else "expired"
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "username": self.owner.username if self.owner else None,
+            "kind": self.kind,
+            "crop": self.crop,
+            "quantity": self.quantity,
+            "unit": self.unit,
+            "price": self.price,
+            "location": self.location,
+            "notes": self.notes,
+            "image_url": self.image_url,
+            "status": self.status,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "expires_at": self.expires_at.isoformat() if self.expires_at else None,
         }

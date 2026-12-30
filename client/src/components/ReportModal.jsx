@@ -11,8 +11,8 @@ const REASONS = [
 ]
 
 /**
- * Shared report/flag modal for a post, comment, or user.
- * Props: targetType ('post'|'comment'|'user'), targetId, onClose, onSubmitted
+ * Shared report/flag modal for a post, comment, user, or listing.
+ * Props: targetType ('post'|'comment'|'user'|'listing'), targetId, onClose, onSubmitted
  */
 export function ReportModal({ targetType, targetId, onClose, onSubmitted }) {
   const [reason, setReason] = useState('spam')

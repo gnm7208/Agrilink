@@ -22,6 +22,7 @@ import { CommunityDetail } from './pages/CommunityDetail'
 import { CommunityChat } from './pages/CommunityChat'
 import { MessagesList } from './pages/Messages'
 import  {ChatInterface}  from './pages/Chatinterface'
+import { Listings } from './pages/Listings'
 import { MarketPrices } from './pages/MarketPrices'
 import { AdminOverview } from './pages/admin/AdminOverview'
 import { AdminUsers } from './pages/admin/AdminUsers'
@@ -82,7 +83,8 @@ export function App() {
           <Route path="/communities" element={<ProtectedRoute><CommunitiesPage /></ProtectedRoute>} />
           <Route path="/communities/:id" element={<ProtectedRoute><CommunityDetail /></ProtectedRoute>} />
           <Route path="/messages" element={<ProtectedRoute><MessagesList /></ProtectedRoute>} />
-          <Route path="/market" element={<ProtectedRoute><MarketPrices /></ProtectedRoute>} />
+          <Route path="/market" element={<ProtectedRoute><Listings /></ProtectedRoute>} />
+          <Route path="/market/prices" element={<ProtectedRoute><MarketPrices /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         </Route>
 

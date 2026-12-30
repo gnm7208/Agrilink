@@ -2,7 +2,7 @@
 // (No lint conflict patterns found)
 
 import React, { useEffect, useState, useRef, useCallback } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, useLocation, Link } from 'react-router-dom'
 import {
   ArrowLeft,
   Phone,
@@ -21,7 +21,8 @@ import { useAuth } from '../hooks/useAuth'
 export function ChatInterface() {
   const { userId } = useParams()
   const { user: currentUser } = useAuth()
-  const [input, setInput] = useState('')
+  // A listing hands over a first message. It is only typed in, never sent for them.
+  const [input, setInput] = useState(useLocation().state?.draft ?? '')
   const [chatUser, setChatUser] = useState(null)
   const [chatHistory, setChatHistory] = useState([])
   const [loading, setLoading] = useState(true)

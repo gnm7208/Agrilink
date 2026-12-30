@@ -9,6 +9,7 @@ from models import (
     Comment,
     Community,
     Like,
+    Listing,
     Message,
     Post,
     Report,
@@ -318,6 +319,25 @@ def delete_comment_admin(comment_id):
     return jsonify({"message": "Comment deleted"})
 
 
+@bp.delete("/listings/<int:listing_id>")
+@admin_required
+@limiter.limit("30 per minute")
+def delete_listing_admin(listing_id):
+    """Admin override to remove a listing regardless of who posted it."""
+    listing = db.get_or_404(Listing, listing_id)
+    reason = (request.get_json(silent=True) or {}).get("reason")
+    AdminActionLog.record(
+        admin_id=g.current_user.id,
+        action="delete_listing",
+        target_type="listing",
+        target_id=listing.id,
+        reason=reason,
+    )
+    db.session.delete(listing)
+    db.session.commit()
+    return jsonify({"message": "Listing deleted"})
+
+
 @bp.get("/audit-log")
 @admin_required
 def audit_log():
@@ -361,6 +381,11 @@ def _report_target_preview(report):
     if report.target_type == "user":
         user = User.query.get(report.target_id)
         return f"@{user.username}" if user else "[user deleted]"
+    if report.target_type == "listing":
+        listing = db.session.get(Listing, report.target_id)
+        if not listing:
+            return "[listing deleted]"
+        return f"{listing.kind}: {listing.crop}, {listing.location}. {listing.notes or ''}"[:120]
     return None
 
 

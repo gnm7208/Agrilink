@@ -1,13 +1,13 @@
 from flask import Blueprint, g, jsonify, request
 
 from extensions import db, limiter
-from models import Comment, Post, Report, User
+from models import Comment, Listing, Post, Report, User
 from rbac import login_required
 
 bp = Blueprint("reports", __name__)
 
 DEFAULT_RATE_LIMIT = "30 per minute"
-VALID_TARGET_TYPES = {"post", "comment", "user"}
+VALID_TARGET_TYPES = {"post", "comment", "user", "listing"}
 VALID_REASONS = {"spam", "harassment", "misinformation", "inappropriate", "other"}
 
 
@@ -27,6 +27,9 @@ def _get_target_owner_id(target_type, target_id):
     if target_type == "user":
         user = User.query.get(target_id)
         return user.id if user else None
+    if target_type == "listing":
+        listing = db.session.get(Listing, target_id)
+        return listing.user_id if listing else None
     return None
 
 
@@ -34,7 +37,7 @@ def _get_target_owner_id(target_type, target_id):
 @login_required
 @limiter.limit(DEFAULT_RATE_LIMIT)
 def create_report():
-    """File a report against a post, comment, or user."""
+    """File a report against a post, comment, user, or listing."""
     data = request.get_json() or {}
     target_type = data.get("target_type", "").strip()
     target_id = data.get("target_id")

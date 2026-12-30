@@ -89,6 +89,13 @@ export const API_ENDPOINTS = {
     create: `${API_URL}/market-prices`,
     delete: (id) => `${API_URL}/market-prices/${id}`,
   },
+  // Produce for sale and wanted
+  listings: {
+    list: `${API_URL}/listings`,
+    byId: (id) => `${API_URL}/listings/${id}`,
+    close: (id) => `${API_URL}/listings/${id}/close`,
+    reopen: (id) => `${API_URL}/listings/${id}/reopen`,
+  },
   // Admin endpoints
   admin: {
     stats: `${API_URL}/admin/stats`,
@@ -100,6 +107,7 @@ export const API_ENDPOINTS = {
     deleteCommunity: (id) => `${API_URL}/communities/${id}`,
     posts: `${API_URL}/admin/posts`,
     deletePost: (id) => `${API_URL}/admin/posts/${id}`,
+    deleteListing: (id) => `${API_URL}/admin/listings/${id}`,
     deleteComment: (id) => `${API_URL}/admin/comments/${id}`,
     auditLog: `${API_URL}/admin/audit-log`,
     reports: `${API_URL}/admin/reports`,

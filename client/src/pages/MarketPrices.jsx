@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { Plus, Search, Loader2, Trash2, TrendingUp, X } from 'lucide-react'
 import { apiRequest, API_ENDPOINTS } from '../config/api'
+import { MarketTabs } from '../components/MarketTabs'
 import { useAuth } from '../hooks/useAuth'
 
 export function MarketPrices() {
@@ -115,6 +116,7 @@ export function MarketPrices() {
           Report Price
         </button>
       </header>
+      <MarketTabs />
 
       <div className="px-4 py-4 flex gap-2">
         <div className="relative flex-1">

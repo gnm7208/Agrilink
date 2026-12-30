@@ -7,6 +7,7 @@ const TARGET_LINK = {
   post: (id) => `/post/${id}`,
   comment: () => null,
   user: (id) => `/admin/users/${id}`,
+  listing: () => null,
 }
 
 export function AdminReports() {
@@ -63,6 +64,11 @@ export function AdminReports() {
         })
       } else if (report.target_type === 'comment') {
         await apiRequest(API_ENDPOINTS.admin.deleteComment(report.target_id), {
+          method: 'DELETE',
+          body: JSON.stringify({ reason: `Report #${report.id}: ${report.reason}` }),
+        })
+      } else if (report.target_type === 'listing') {
+        await apiRequest(API_ENDPOINTS.admin.deleteListing(report.target_id), {
           method: 'DELETE',
           body: JSON.stringify({ reason: `Report #${report.id}: ${report.reason}` }),
         })

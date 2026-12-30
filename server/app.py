@@ -66,6 +66,7 @@ def create_app(config_name=None):
         auth,
         communities,
         crop_helper,
+        listings,
         market,
         messages,
         posts,
@@ -83,6 +84,7 @@ def create_app(config_name=None):
     app.register_blueprint(uploads.bp, url_prefix="/api/uploads")
     app.register_blueprint(admin.bp, url_prefix="/api/admin")
     app.register_blueprint(reports.bp, url_prefix="/api/reports")
+    app.register_blueprint(listings.bp, url_prefix="/api/listings")
     app.register_blueprint(market.bp, url_prefix="/api/market-prices")
     app.register_blueprint(crop_helper.bp, url_prefix="/api/crop-helper")
 

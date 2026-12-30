@@ -307,7 +307,18 @@ POST   /api/uploads/images        # Upload an image
 ### Report Endpoints
 
 ```
-POST   /api/reports               # Report a post, comment, or user
+POST   /api/reports               # Report a post, comment, user, or listing
+```
+
+### Listing Endpoints
+
+```
+GET    /api/listings              # Open listings, filtered by kind, crop, location; mine=1 for your own
+POST   /api/listings              # Post produce for sale (kind=sell) or wanted (kind=buy)
+PUT    /api/listings/:id          # Edit (owner or admin)
+POST   /api/listings/:id/close    # Mark as sold or found
+POST   /api/listings/:id/reopen   # Post again, or renew for 30 days
+DELETE /api/listings/:id          # Delete (owner or admin)
 ```
 
 ### Market Price Endpoints
@@ -359,7 +370,8 @@ Interactive, always-current documentation for every endpoint is also available a
 - Join and participate in communities, including group chat
 - Send and receive messages
 - Upload images
-- Report posts, comments, or users
+- Report posts, comments, users, or listings
+- Post produce for sale or wanted, and message the person behind a listing
 - Post and browse market prices
 - Use the Crop Issue Helper
 

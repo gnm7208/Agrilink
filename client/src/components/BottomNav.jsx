@@ -21,7 +21,8 @@ const BottomNav = () => {
     <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-900 border-t border-gray-100 dark:border-slate-800 z-50 h-16 px-1 safe-area-inset-bottom">
       <div className="flex items-center justify-around h-full max-w-md mx-auto">
         {tabs.map((tab) => {
-          const isActive = currentPath === tab.path
+          const isActive =
+            tab.path === '/' ? currentPath === '/' : currentPath.startsWith(tab.path)
           const Icon = tab.icon
 
           return (

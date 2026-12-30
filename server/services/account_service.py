@@ -7,6 +7,7 @@ from models import (
     CommunityMembership,
     Follow,
     Like,
+    Listing,
     MarketPrice,
     Message,
     PasswordResetToken,
@@ -44,6 +45,7 @@ def hard_delete_user(user):
         {Report.resolved_by: None}, synchronize_session=False
     )
     MarketPrice.query.filter_by(posted_by=user.id).delete(synchronize_session=False)
+    Listing.query.filter_by(user_id=user.id).delete(synchronize_session=False)
     for community in Community.query.filter_by(created_by=user.id).all():
         db.session.delete(community)
     db.session.delete(user)
