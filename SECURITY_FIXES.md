@@ -393,5 +393,7 @@ All critical security issues have been addressed. Continue with recommended impr
   whole address.
 - **All visitors shared one rate limit** on Render, because every request comes from Render's own proxy. Each visitor
   is now counted. `REDIS_URL` was also being ignored because of a wrong setting name.
+- **The website could publish the ISDA password.** Unused code read it from a `VITE_` setting, which ends up in the
+  page. It was never filled in on the live site. The code is gone; the server fetches ISDA news itself.
 
 Tests: `server/tests/test_account_safety.py`.

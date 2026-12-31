@@ -67,8 +67,9 @@ Build a mobile-first agricultural super app that centralizes trusted knowledge, 
 - [x] PWA: manifest, service worker, icon set, brand mark
 - [x] Android signing key, Digital Asset Links, TWA project (`../store-packaging/agrilink`)
 - [x] Privacy policy (`/privacy.html`) and store listing copy
-- [ ] Deploy and verify `/.well-known/assetlinks.json` is served
-- [ ] GitHub Release (APK) → Microsoft Store (PWABuilder) → Amazon / Samsung → Google Play when the $25 fee is paid
+- [x] Deploy and verify `/.well-known/assetlinks.json` is served
+- [x] GitHub Release (APK)
+- [ ] Microsoft Store (PWABuilder) → Amazon / Samsung → Google Play when the $25 fee is paid
 - [x] In-app account deletion (`DELETE /api/auth/me`, Profile page)
 - [x] Keep-alive workflow for the Render API (runs once merged to `main`)
-- [ ] **Production API is down**: every DB-backed endpoint returns 500 (the Render Postgres is gone — Render allows one free instance per account and `soko-db` holds it). Move to Neon like the other apps.
+- [x] The live server lost its database in September. On 2026-12-31 it answered from one again.
