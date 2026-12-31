@@ -14,56 +14,68 @@ from flask import current_app
 logger = logging.getLogger(__name__)
 
 
-def send_verification_email(user_email: str, verification_link: str) -> None:
-    """
-    Send the email verification link to the user.
+def email_is_configured() -> bool:
+    return bool(current_app.config.get("MAIL_SERVER"))
 
-    If MAIL_SERVER is configured, sends via SMTP. Otherwise logs the link
-    (e.g. development/testing) and does not raise.
-    """
-    mail_server = current_app.config.get("MAIL_SERVER") if current_app else None
-    email_from = (
-        current_app.config.get("EMAIL_FROM", "noreply@agrilink.example.com")
-        if current_app
-        else "noreply@agrilink.example.com"
+
+def shows_links() -> bool:
+    """Development and tests have no mail server, so links are shown instead. Never when live."""
+    return bool(current_app.config.get("DEBUG") or current_app.config.get("TESTING"))
+
+
+def send_verification_email(user_email: str, verification_link: str) -> None:
+    """Send the link that proves the address is theirs."""
+    _send(
+        user_email,
+        "Verify your AgriLink email address",
+        "Please verify your email address by clicking the link below:",
+        verification_link,
+        "This link expires in 24 hours. If you did not create an account, you can ignore this email.",
     )
 
-    subject = "Verify your AgriLink email address"
-    body_text = f"""Please verify your email address by clicking the link below:
 
-{verification_link}
+def send_password_reset_email(user_email: str, reset_link: str) -> None:
+    """Send the link that sets a new password."""
+    _send(
+        user_email,
+        "Set a new AgriLink password",
+        "Click the link below to set a new password:",
+        reset_link,
+        "This link works once and expires in an hour. If you did not ask for it, ignore this "
+        "email. Your password has not changed.",
+    )
 
-This link expires in 24 hours. If you did not create an account, you can ignore this email.
-"""
-    body_html = f"""<p>Please verify your email address by clicking the link below:</p>
-<p><a href="{verification_link}">{verification_link}</a></p>
-<p>This link expires in 24 hours. If you did not create an account, you can ignore this email.</p>"""
 
-    if mail_server:
-        try:
-            msg = MIMEMultipart("alternative")
-            msg["Subject"] = subject
-            msg["From"] = email_from
-            msg["To"] = user_email
-            msg.attach(MIMEText(body_text, "plain"))
-            msg.attach(MIMEText(body_html, "html"))
-
-            port = current_app.config.get("MAIL_PORT", 587)
-            use_tls = current_app.config.get("MAIL_USE_TLS", True)
-            username = current_app.config.get("MAIL_USERNAME")
-            password = current_app.config.get("MAIL_PASSWORD")
-
-            with smtplib.SMTP(mail_server, port) as server:
-                if use_tls:
-                    server.starttls()
-                if username and password:
-                    server.login(username, password)
-                server.sendmail(email_from, [user_email], msg.as_string())
-            logger.info("Verification email sent to %s", user_email)
-        except Exception as e:
-            logger.exception("Failed to send verification email to %s: %s", user_email, e)
-            raise
-    else:
+def _send(user_email: str, subject: str, intro: str, link: str, note: str) -> None:
+    """Send by SMTP. Without a mail server, log the link in development and only the fact when live."""
+    config = current_app.config
+    if not config.get("MAIL_SERVER"):
         logger.info(
-            "Email not configured; verification link for %s: %s", user_email, verification_link
+            "Email not configured; %r for %s: %s",
+            subject,
+            user_email,
+            link if shows_links() else "not sent",
         )
+        return
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = config.get("EMAIL_FROM", "noreply@agrilink.example.com")
+    msg["To"] = user_email
+    msg.attach(MIMEText(f"{intro}\n\n{link}\n\n{note}\n", "plain"))
+    msg.attach(
+        MIMEText(f'<p>{intro}</p>\n<p><a href="{link}">{link}</a></p>\n<p>{note}</p>', "html")
+    )
+    try:
+        with smtplib.SMTP(
+            config["MAIL_SERVER"], config.get("MAIL_PORT", 587), timeout=15
+        ) as server:
+            if config.get("MAIL_USE_TLS", True):
+                server.starttls()
+            if config.get("MAIL_USERNAME") and config.get("MAIL_PASSWORD"):
+                server.login(config["MAIL_USERNAME"], config["MAIL_PASSWORD"])
+            server.sendmail(msg["From"], [user_email], msg.as_string())
+        logger.info("%r sent to %s", subject, user_email)
+    except Exception:
+        logger.exception("Could not send %r to %s", subject, user_email)
+        raise

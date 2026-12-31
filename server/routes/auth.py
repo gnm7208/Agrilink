@@ -2,11 +2,16 @@ from flask import Blueprint, current_app, g, jsonify, request, session
 from sqlalchemy.exc import IntegrityError
 
 from extensions import db, limiter
-from jwt_utils import create_token
+from jwt_utils import create_token, password_stamp
 from models import PasswordResetToken, User
 from rbac import login_required
 from services.account_service import hard_delete_user
-from services.email_service import send_verification_email
+from services.email_service import (
+    email_is_configured,
+    send_password_reset_email,
+    send_verification_email,
+    shows_links,
+)
 from utils import validate_email, validate_password, validate_username
 from utils.email_verification import create_email_verification, verify_email_token
 from utils.timeutils import utcnow
@@ -103,22 +108,24 @@ def register():
 
         # Create session so user can resend from profile/login
         session["user_id"] = user.id
+        session["stamp"] = password_stamp(user)
         session["session_created_at"] = utcnow().isoformat()
         session.permanent = True  # Use PERMANENT_SESSION_LIFETIME from config
 
-        # In development when email is not configured, also return the
-        # verification link in the response to help testing. In production
-        # this link will not be returned to avoid exposing tokens.
+        can_verify = email_is_configured() or shows_links()
         response_payload = {
-            "message": "Registration successful. Please verify your email.",
-            "email_verification_required": True,
+            "message": "Registration successful. Please verify your email."
+            if can_verify
+            else "Registration successful.",
+            "email_verification_required": can_verify,
             "user": user.to_dict(include_email=True),
         }
-        if not current_app.config.get("MAIL_SERVER"):
+        # Never on a live server: whoever asks would get to verify any address at all.
+        if shows_links() and not email_is_configured():
             response_payload["verification_link"] = verification_link
         # Also include a JWT token on registration to help SPA stay authenticated
         try:
-            response_payload["token"] = create_token(user.id)
+            response_payload["token"] = create_token(user)
         except Exception:
             pass
 
@@ -192,15 +199,17 @@ def login():
 
     # Create session with timestamp
     session["user_id"] = user.id
+    session["stamp"] = password_stamp(user)
     session["session_created_at"] = utcnow().isoformat()
     session.permanent = True  # Use PERMANENT_SESSION_LIFETIME from config
 
     payload = {"message": "Login successful", "user": user.to_dict(include_email=True)}
-    if not user.email_verified:
+    # Asking for it is pointless where no email can be sent.
+    if not user.email_verified and (email_is_configured() or shows_links()):
         payload["email_not_verified"] = True
     # Also return a short-lived JWT token to support SPA auth across origins
     try:
-        token = create_token(user.id)
+        token = create_token(user)
         payload["token"] = token
     except Exception:
         # If token creation fails, do not break login — session will still be set
@@ -395,6 +404,14 @@ def request_password_reset():
         "message": "If an account exists with this email, a password reset link will be sent"
     }
     """
+    if not email_is_configured() and not shows_links():
+        return jsonify(
+            {
+                "error": "Not available",
+                "message": "Password reset is not available yet, because this site cannot send email.",
+            }
+        ), 503
+
     data = request.get_json() or {}
     email = data.get("email", "").strip().lower()
 
@@ -421,11 +438,10 @@ def request_password_reset():
         # Create password reset token
         reset_token = PasswordResetToken.create_token(user.id)
 
-        # TODO: Send email with reset link
-        # The reset link should be: frontend_url/reset-password?token=<token>
-        # For now, log the token for development purposes
-        reset_link = f"http://localhost:5173/reset-password?token={reset_token.token}"
-        print(f"Password reset link for {email}: {reset_link}")
+        frontend_url = current_app.config.get("FRONTEND_URL", "http://localhost:5173")
+        send_password_reset_email(
+            user.email, f"{frontend_url.rstrip('/')}/reset-password?token={reset_token.token}"
+        )
 
         return jsonify(
             {"message": "If an account exists with this email, a password reset link will be sent"}

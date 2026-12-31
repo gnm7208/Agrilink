@@ -379,3 +379,19 @@ The AgriLink application now has significantly improved security posture with:
 - Enhanced error handling
 
 All critical security issues have been addressed. Continue with recommended improvements for production readiness.
+
+---
+
+## 2026-12-31: Second check
+
+- **Anybody could verify any email.** With no mail server, sign-up returned the verification link to whoever asked, on
+  the live site too. Links are now returned and logged only in development.
+- **Password reset never sent anything** and wrote the link, which opens the account, to the server log. It is now
+  emailed. Without a mail server the page says it is not available.
+- **A new password did not end older sign-ins.** It does now, on every device.
+- **User search matched part of an email**, so an address could be worked out one letter at a time. It now needs the
+  whole address.
+- **All visitors shared one rate limit** on Render, because every request comes from Render's own proxy. Each visitor
+  is now counted. `REDIS_URL` was also being ignored because of a wrong setting name.
+
+Tests: `server/tests/test_account_safety.py`.

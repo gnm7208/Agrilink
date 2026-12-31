@@ -99,7 +99,7 @@ Privacy policy: <https://agrilink-self.vercel.app/privacy.html> (also linked fro
 - **File Upload:** Cloudinary integration
 - **Migrations:** Flask-Migrate (Alembic)
 - **CORS:** Flask-CORS for cross-origin requests
-- **Rate Limiting:** Flask-Limiter
+- **Rate Limiting:** Flask-Limiter, counted for each visitor (Redis when `REDIS_URL` is set)
 - **Security:** Bleach for HTML sanitization, Bcrypt for password hashing
 - **Production Server:** Gunicorn
 
@@ -238,7 +238,7 @@ GET  /api/auth/me                 # Get current user
 DELETE /api/auth/me               # Delete own account (password in body; erases everything the user posted)
 POST /api/auth/verify-email       # Verify email address
 POST /api/auth/resend-verification # Resend verification email
-POST /api/auth/request-password-reset # Request password reset
+POST /api/auth/request-password-reset # Email a reset link (503 until MAIL_SERVER is set)
 GET  /api/auth/verify-reset-token/:token # Verify reset token
 POST /api/auth/reset-password     # Reset password
 ```

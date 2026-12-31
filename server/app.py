@@ -91,7 +91,7 @@ def create_app(config_name=None):
     @app.before_request
     def load_current_user():
         """Load authenticated user from JWT token or session into g.current_user."""
-        from jwt_utils import decode_token
+        from jwt_utils import decode_token, password_stamp
 
         # 1. Try JWT token from Authorization header first
         auth_header = request.headers.get("Authorization", "")
@@ -100,6 +100,7 @@ def create_app(config_name=None):
             payload = decode_token(token)
             if payload and "user_id" in payload:
                 g.current_user = User.query.get(payload["user_id"])
+                _reject_old_password(payload.get("stamp"), password_stamp)
                 _reject_if_restricted()
                 return
             # Invalid/expired token — fall through to session check
@@ -126,7 +127,16 @@ def create_app(config_name=None):
                 return
 
         g.current_user = User.query.get(user_id) if user_id else None
+        _reject_old_password(session.get("stamp"), password_stamp)
         _reject_if_restricted()
+
+    def _reject_old_password(stamp, password_stamp):
+        """A new password ends every sign-in made with the old one.
+
+        Sign-ins from before stamps existed carry none. They end by themselves within a day.
+        """
+        if g.current_user is not None and stamp and stamp != password_stamp(g.current_user):
+            g.current_user = None
 
     def _reject_if_restricted():
         """Treat suspended/banned accounts as logged out, even with a valid token/session."""

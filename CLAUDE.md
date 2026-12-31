@@ -36,7 +36,7 @@ flask db upgrade  # Apply migrations
 flask db downgrade  # Rollback migration
 
 # Run tests
-python -m pytest  # When tests are added
+python -m pytest
 python test_models.py  # Run model tests
 ```
 
@@ -96,7 +96,12 @@ npm run lint
 - All routes under `/api/` prefix
 - Blueprints: `/api/auth`, `/api/users`, `/api/posts`, `/api/communities`, `/api/messages`
 - CORS configured for frontend origins via `FRONTEND_ORIGINS` env var
-- Rate limiting enabled via Flask-Limiter (in-memory storage by default)
+- Rate limiting enabled via Flask-Limiter (in-memory unless `REDIS_URL` is set), counted by `visitor_address()`: on
+  Render the connection is always Render's proxy
+- Email needs `MAIL_SERVER`. Without it a live server answers 503 to a password reset, and never returns or logs a
+  verification or reset link. Links show only in development and tests (`shows_links()`)
+- `password_stamp()` is in every token and session, so a new password ends the older sign-ins
+- User search matches part of a username, but only a whole email
 - See `server/dbschema/API_Documentation.md` for complete endpoint specifications
 
 **Error Handling**: Structured JSON error responses with consistent format via global error handlers in app.py (400, 401, 403, 404, 500).

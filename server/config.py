@@ -39,7 +39,8 @@ class Config:
     MAIL_USERNAME = os.getenv("MAIL_USERNAME")
     MAIL_PASSWORD = os.getenv("MAIL_PASSWORD")
 
-    RATELIMIT_STORAGE_URL = os.getenv("REDIS_URL", "memory://")
+    # Flask-Limiter reads ..._URI. Under the old name REDIS_URL was silently ignored.
+    RATELIMIT_STORAGE_URI = os.getenv("REDIS_URL") or "memory://"
 
     # Cloudinary Configuration (optional)
     CLOUDINARY_CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME")

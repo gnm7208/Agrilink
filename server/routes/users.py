@@ -1,4 +1,5 @@
 from flask import Blueprint, g, jsonify, request
+from sqlalchemy import func
 
 from extensions import db
 from models import Follow, User
@@ -15,7 +16,7 @@ def health():
 @bp.route("/search", methods=["GET"])
 @login_required
 def search_users():
-    """Search users by username or email (non-admin endpoint for messaging).
+    """Search users by part of a username or a whole email (non-admin endpoint for messaging).
 
     Query params:
         q: Search query string
@@ -27,9 +28,13 @@ def search_users():
     if not query or len(query) < 2:
         return jsonify({"users": []})
 
-    # Search by username or email (case-insensitive)
+    # Part of a username, or a whole email. Matching part of an email would let anybody work
+    # out a person's address one letter at a time.
     users = (
-        User.query.filter((User.username.ilike(f"%{query}%")) | (User.email.ilike(f"%{query}%")))
+        User.query.filter(
+            User.username.icontains(query, autoescape=True)
+            | (func.lower(User.email) == query.lower())
+        )
         .limit(limit)
         .all()
     )
